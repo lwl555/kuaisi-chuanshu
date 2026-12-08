@@ -402,7 +402,7 @@ async function renderItem(row,inBundle){
   return el;
 }
 async function renderBundle(row){
-  const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.id+'&order=sort_order.asc&created_at.asc');
+  const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.bundle_id+'&order=sort_order.asc&created_at.asc');
   const children=r.ok?await r.json():[];
   const imgs=children.filter(c=>c.kind==='image').slice(0,3);
   let preview='';
@@ -420,7 +420,7 @@ async function renderBundle(row){
   return el;
 }
 async function openDetail(row,children){
-  if(!children){const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.id+'&order=sort_order.asc&created_at.asc');children=r.ok?await r.json():[];}
+  if(!children){const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.bundle_id+'&order=sort_order.asc&created_at.asc');children=r.ok?await r.json():[];}
   $('detailTitle').textContent=row.content||'项目详情';
   const body=$('detailBody');body.innerHTML='';
   for(const c of children)body.appendChild(await renderItem(c,true));
@@ -433,7 +433,7 @@ async function removeItem(row){
 }
 async function removeBundle(row,children){
   for(const c of children)if(c.file_path)await deleteObject(c.file_path);
-  await api('/rest/v1/ktb_items?bundle_id=eq.'+row.id,{method:'DELETE'});
+  await api('/rest/v1/ktb_items?bundle_id=eq.'+row.bundle_id,{method:'DELETE'});
   const r=await api('/rest/v1/ktb_items?id=eq.'+row.id,{method:'DELETE'});
   if(r.ok||r.status===204){toast('项目已彻底删除');$('detailMask').style.display='none';loadList();}else toast('删除失败');
 }
@@ -606,7 +606,7 @@ $('addText').onclick=addBundleText;$('addLink').onclick=addBundleLink;
 $('bundleText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addBundleText();}});
 $('bundleLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBundleLink();}});
 
-$('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;$('refreshBtn').innerHTML=I.refresh;$('vClose').innerHTML=I.close;
+$('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;$('refreshBtn').innerHTML=I.refresh;$('vClose').innerHTML=I.close;$('warmClose').innerHTML=I.close;
 initGreeting();
 loadSession();if(session&&session.access_token)enterApp();else{$('lgEmail').value=localStorage.getItem('ktb_email')||'';showLogin();}
 </script>
