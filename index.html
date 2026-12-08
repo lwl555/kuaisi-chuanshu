@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>快传板</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f6f8; --card:#ffffff; --surface:#f8f9fb; --border:#e4e8ee;
+  --text:#1d2430; --muted:#6b7280; --accent:#3b5bdb; --accent-soft:#eef2ff;
+  --danger:#d14343; --danger-soft:#fdf0f0; --ok:#2f9e6e; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.04);
+  --radius:12px; --radius-sm:8px;
+}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0e1116; --card:#171b22; --surface:#1d222b; --border:#2b313c;
+  --text:#e8ecf2; --muted:#98a1af; --accent:#6d8cff; --accent-soft:#202a45;
+  --danger:#ff6b6b; --danger-soft:#33201f; --ok:#4ec38c; --shadow:0 1px 2px rgba(0,0,0,.2),0 10px 28px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55;min-height:100vh;padding-bottom:48px}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:24px 18px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:34px;height:34px;border:1px solid var(--border);border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.brand-mark svg{width:19px;height:19px}
+.brand-name{font-size:16px;font-weight:600;letter-spacing:.2px}
+.brand-sub{font-size:12px;color:var(--muted);margin-top:-2px}
+.head-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border:1px solid var(--border);background:var(--card);border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted)}
+.icon-btn:hover{color:var(--text);border-color:var(--accent)}
+.icon-btn svg{width:17px;height:17px}
+.status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:18px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 4px;border-radius:7px;cursor:pointer;font-size:13px}
+.tab.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}
+textarea,input[type=text],input[type=password],input[type=email],select{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 12px;font-size:14px;outline:none;margin-bottom:14px;transition:border-color .15s}
+textarea{min-height:96px;resize:vertical;line-height:1.6}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
+.hint{font-size:12px;color:var(--muted);margin:-6px 0 14px}
+.btn{border:1px solid var(--border);background:var(--card);border-radius:var(--radius-sm);padding:9px 14px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9;color:#fff}
+.btn.danger{color:var(--danger);border-color:var(--border)}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:7px}
+.btn.block{width:100%}
+.btn svg{width:14px;height:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.dropzone{border:1px dashed var(--border);border-radius:var(--radius-sm);padding:22px;text-align:center;color:var(--muted);cursor:pointer;background:var(--surface);margin-bottom:10px}
+.dropzone:hover{border-color:var(--accent);color:var(--accent)}
+.preview{display:none;width:100%;max-height:210px;object-fit:contain;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;background:var(--surface)}
+.bundle-add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}
+.bundle-add input,.bundle-add textarea{margin:0}
+.bundle-add .btn{height:44px}
+.bundle-draft{border:1px solid var(--border);border-radius:var(--radius-sm);margin:14px 0;overflow:hidden}
+.draft-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid var(--border);font-size:13px}
+.draft-row:last-child{border-bottom:0}
+.draft-row img{width:34px;height:34px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+.draft-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-head{display:flex;justify-content:space-between;align-items:baseline;margin:24px 2px 12px}
+.list-head h2{font-size:14px;font-weight:600;margin:0}
+.list-head span{font-size:12px;color:var(--muted)}
+.item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 16px;margin-bottom:12px}
+.item-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.badge.blue{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)}
+.meta{font-size:11px;color:var(--muted);white-space:nowrap}
+.body-text{font-size:14px;line-height:1.6;word-break:break-all;white-space:pre-wrap;margin:4px 0 10px}
+.body-text a{color:var(--accent);text-decoration:none}
+.body-text a:hover{text-decoration:underline}
+.item img.shot{display:block;width:100%;max-height:280px;object-fit:contain;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);margin:6px 0 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.project-preview{display:flex;gap:6px;margin:8px 0 12px}
+.project-preview img{width:52px;height:52px;object-fit:cover;border:1px solid var(--border);border-radius:8px}
+.project-preview .more{width:52px;height:52px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;background:var(--surface)}
+.project-title{font-size:14px;font-weight:600;margin:2px 0 4px;cursor:pointer}
+.project-title:hover{color:var(--accent)}
+.summary{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:48px 12px;font-size:13px}
+.mask{position:fixed;inset:0;background:rgba(10,14,20,.48);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.dialog{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);width:100%;max-width:620px;max-height:86vh;display:flex;flex-direction:column}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border)}
+.dialog-head h3{font-size:15px;font-weight:600;margin:0}
+.dialog-body{padding:6px 18px 18px;overflow:auto}
+.dialog-body .item{box-shadow:none;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--text);color:var(--bg);border-radius:9px;padding:9px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:100}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.err{color:var(--danger);font-size:13px;margin-bottom:12px;display:none}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;margin-right:6px;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.login{max-width:390px;margin:10vh auto 0}
+.login-card{text-align:left}
+.login h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.login p{font-size:13px;color:var(--muted);margin:0 0 20px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<h2 class="sr-only">快传板，跨设备传递文字、网址、图片和项目内容</h2>
+
+<div id="loginView" class="wrap login">
+  <div class="brand" style="margin-bottom:18px">
+    <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h11M4 12h8M4 16h11"/><path d="M17 7l3 3-3 3"/></svg></div>
+    <div><div class="brand-name">快传板</div><div class="brand-sub">跨设备内容中转</div></div>
+  </div>
+  <div class="card login-card">
+    <h1>登录</h1>
+    <p>使用管理员账号登录，所有内容仅你可见</p>
+    <label>邮箱</label>
+    <input type="email" id="lgEmail" autocomplete="username">
+    <label>密码</label>
+    <input type="password" id="lgPwd" autocomplete="current-password">
+    <div class="err" id="lgErr"></div>
+    <button class="btn primary block" id="lgBtn">登录</button>
+  </div>
+</div>
+
+<div id="appView" class="wrap" style="display:none">
+  <header>
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h11M4 12h8M4 16h11"/><path d="M17 7l3 3-3 3"/></svg></div>
+      <div><div class="brand-name">快传板</div><div class="brand-sub">内容发送后，其他设备自动同步</div></div>
+    </div>
+    <div class="head-actions">
+      <span class="status"><span class="dot" id="syncDot"></span><span id="syncText">已连接</span></span>
+      <button class="icon-btn" id="manageBtn" title="内容管理"></button>
+      <button class="icon-btn" id="themeBtn" title="切换主题"></button>
+      <button class="icon-btn" id="logoutBtn" title="退出登录"></button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab on" data-mode="text">文字</button>
+      <button class="tab" data-mode="link">网址</button>
+      <button class="tab" data-mode="image">图片</button>
+      <button class="tab" data-mode="bundle">项目打包</button>
+    </div>
+
+    <div id="paneText"><label>文字内容</label><textarea id="inText" placeholder="粘贴任意文字，其他设备可直接复制…"></textarea></div>
+    <div id="paneLink" style="display:none"><label>网址</label><input type="text" id="inLink" placeholder="https://example.com/…"></div>
+    <div id="paneImage" style="display:none">
+      <label>选择图片</label>
+      <div class="dropzone" id="dropImage">点击选择图片</div>
+      <input type="file" id="fileImage" accept="image/*" style="display:none">
+      <img class="preview" id="previewImage" alt="图片预览">
+      <div class="hint">超过 2 MB 自动压缩，最长边限制 1920 px</div>
+    </div>
+    <div id="paneBundle" style="display:none">
+      <label>项目名称（可选）</label>
+      <input type="text" id="bundleTitle" placeholder="例如：周五汇报素材" style="margin-bottom:14px">
+      <div class="bundle-add"><textarea id="bundleText" placeholder="添加文字到项目…" style="min-height:62px"></textarea><button class="btn" id="addText">加入</button></div>
+      <div class="bundle-add"><input type="text" id="bundleLink" placeholder="添加网址到项目…"><button class="btn" id="addLink">加入</button></div>
+      <div class="bundle-add"><div class="dropzone" id="dropBundle" style="padding:12px;margin:0">点击添加图片到项目</div><input type="file" id="fileBundle" accept="image/*" multiple style="display:none"></div>
+      <div class="bundle-draft" id="bundleDraft" style="display:none"></div>
+    </div>
+
+    <label style="margin-top:6px">自动删除时间</label>
+    <select id="ttl">
+      <option value="1">1 小时</option><option value="6">6 小时</option><option value="24" selected>24 小时</option><option value="168">7 天</option><option value="720">30 天</option><option value="0">永久保留</option>
+    </select>
+    <button class="btn primary block" id="sendBtn">发送</button>
+  </div>
+
+  <div class="list-head"><h2>内容列表</h2><span id="cnt">0 条</span></div>
+  <div id="list"></div>
+</div>
+
+<div class="mask" id="detailMask" style="display:none">
+  <div class="dialog">
+    <div class="dialog-head"><h3 id="detailTitle">项目详情</h3><button class="icon-btn" id="detailClose"></button></div>
+    <div class="dialog-body" id="detailBody"></div>
+  </div>
+</div>
+
+<div class="mask" id="manageMask" style="display:none">
+  <div class="dialog">
+    <div class="dialog-head"><h3>内容管理</h3><button class="icon-btn" id="manageClose"></button></div>
+    <div class="dialog-body">
+      <div class="actions" style="margin:12px 0">
+        <button class="btn sm" id="manageRefresh">刷新</button>
+        <button class="btn sm" id="manageAll">全选</button>
+        <button class="btn sm" id="manageNone">取消全选</button>
+        <button class="btn sm danger" id="manageDelete">彻底删除所选</button>
+        <button class="btn sm danger" id="manageClear">清空全部</button>
+      </div>
+      <div class="summary" id="manageCount" style="margin-bottom:10px">加载中…</div>
+      <div id="manageList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script>
+const U=window.KTB_URL, AK=window.KTB_ANON, BUCKET=window.KTB_BUCKET;
+const $=id=>document.getElementById(id);
+const I={
+ copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h8"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 19h16"/></svg>',
+ open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+ sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
+ logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M14 8l4 4-4 4M18 12H9"/></svg>',
+ manage:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>',
+ close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+let session=null,curMode='text',fileData=null,bundle=[],timer=null,listSig='';
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+function parseJwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){return{};}}
+function expired(tok){const p=parseJwt(tok);return !p.exp||p.exp*1000<Date.now()+60000;}
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function loadSession(){try{session=JSON.parse(localStorage.getItem('ktb_session')||'null');}catch(e){session=null;}if(session&&session.access_token&&expired(session.access_token))session=null;}
+function saveSession(s){session=s;localStorage.setItem('ktb_session',JSON.stringify(s));}
+function clearSession(){session=null;localStorage.removeItem('ktb_session');}
+function applyTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('ktb_theme',t);$('themeBtn').innerHTML=t==='dark'?I.sun:I.moon;}
+applyTheme(localStorage.getItem('ktb_theme')||'light');
+
+async function api(path,opts={}){
+  const h=Object.assign({'apikey':AK},opts.headers||{});
+  if(session&&session.access_token)h.Authorization='Bearer '+session.access_token;
+  const r=await fetch(U+path,Object.assign({},opts,{headers:h}));
+  if(r.status===401&&session&&session.refresh_token){if(await refresh())return api(path,opts);}
+  return r;
+}
+async function refresh(){
+  try{const r=await fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':AK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});if(!r.ok)throw 0;saveSession(await r.json());return true;}catch(e){clearSession();return false;}
+}
+async function login(){
+  const email=$('lgEmail').value.trim(),password=$('lgPwd').value;
+  if(!email||!password){$('lgErr').textContent='请输入邮箱和密码';$('lgErr').style.display='block';return;}
+  $('lgBtn').disabled=true;$('lgBtn').innerHTML='<span class="spin"></span>登录中';$('lgErr').style.display='none';
+  try{
+    const r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':AK,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const d=await r.json();if(!r.ok||!d.access_token)throw new Error(d.msg||d.error_description||'邮箱或密码错误');
+    saveSession(d);enterApp();
+  }catch(e){$('lgErr').textContent=e.message||'登录失败';$('lgErr').style.display='block';}
+  finally{$('lgBtn').disabled=false;$('lgBtn').textContent='登录';}
+}
+function showLogin(){$('appView').style.display='none';$('loginView').style.display='block';clearInterval(timer);}
+function enterApp(){$('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=window.KTB_ADMIN_EMAIL||'';listSig='';callCleanup();loadList();clearInterval(timer);timer=setInterval(loadList,3000);}
+
+async function signedUrl(path){
+  if(!path)return'';
+  const p=path.split('/').map(encodeURIComponent).join('/');
+  try{
+    const r=await api('/storage/v1/object/sign/'+BUCKET+'/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+    if(!r.ok)return'';
+    const d=await r.json();
+    return U+'/storage/v1'+(d.signedURL||d.url||'');
+  }catch(e){return'';}
+}
+async function deleteObject(path){return api('/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'});}
+async function callCleanup(){
+  try{
+    const r=await api('/rest/v1/ktb_items?select=file_path&expires_at=lt.'+encodeURIComponent(new Date().toISOString()));
+    if(r.ok){for(const row of await r.json()){if(row.file_path)await deleteObject(row.file_path);}}
+    await api('/rest/v1/rpc/ktb_cleanup_expired',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  }catch(e){}
+}
+function remain(row){
+  if(!row.expires_at)return'永久保留';
+  const ms=new Date(row.expires_at).getTime()-Date.now();if(ms<=0)return'已过期';
+  const h=Math.floor(ms/3600000),d=Math.floor(h/24);
+  return d>0?'剩余 '+d+' 天':h>0?'剩余 '+h+' 小时':'剩余 '+Math.max(1,Math.floor(ms/60000))+' 分钟';
+}
+function timeStr(ts){return new Date(ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function badge(kind){return kind==='link'?'<span class="badge blue">网址</span>':kind==='image'?'<span class="badge">图片</span>':kind==='bundle'?'<span class="badge blue">项目</span>':'<span class="badge">文字</span>';}
+
+async function loadList(){
+  const filter=encodeURIComponent('(bundle_id.is.null,kind.eq.bundle)');
+  const r=await api('/rest/v1/ktb_items?select=*&or='+filter+'&order=created_at.desc&limit=100');
+  if(!r.ok){if(r.status===401){clearSession();showLogin();}else{$('syncText').textContent='同步失败';}return;}
+  const rows=await r.json();
+  $('cnt').textContent=rows.length+' 条';$('syncText').textContent='已连接';$('syncDot').style.background='var(--ok)';
+  const sig=JSON.stringify(rows.map(r=>[r.id,r.kind,r.content,r.file_path,r.file_name,r.created_at,r.expires_at,r.bundle_id,r.sort_order]));
+  if(sig===listSig)return;
+  listSig=sig;
+  const box=$('list');box.innerHTML='';
+  if(!rows.length){box.innerHTML='<div class="empty">还没有内容，发送一条试试</div>';return;}
+  for(const row of rows)box.appendChild(row.kind==='bundle'?await renderBundle(row):await renderItem(row,false));
+}
+async function renderItem(row,inBundle){
+  const el=document.createElement('div');el.className='item';let body='';
+  if(row.kind==='image'){
+    const src=await signedUrl(row.file_path);
+    body=src?'<img class="shot" src="'+escapeHtml(src)+'" alt="图片">':'<div class="body-text">图片暂不可用</div>';
+    if(row.file_name)body+='<div class="summary">'+escapeHtml(row.file_name)+'</div>';
+  }else if(row.kind==='link'){
+    body='<div class="body-text"><a href="'+escapeHtml(row.content)+'" target="_blank" rel="noopener">'+escapeHtml(row.content)+'</a></div>';
+  }else{
+    body='<div class="body-text">'+escapeHtml(row.content||'')+'</div>';
+  }
+  el.innerHTML='<div class="item-top">'+badge(row.kind)+'<span class="meta">'+timeStr(row.created_at)+' · '+remain(row)+'</span></div>'+body+
+    '<div class="actions"><button class="btn sm copy">'+I.copy+'复制</button>'+
+    (row.kind==='image'?'<button class="btn sm down">'+I.down+'下载</button>':'')+
+    (row.kind==='link'?'<button class="btn sm open">'+I.open+'打开</button>':'')+
+    (inBundle?'':'<button class="btn sm danger del">'+I.trash+'删除</button>')+'</div>';
+  el.querySelector('.copy').onclick=()=>copyText(row.kind==='image'?(row.file_name||''):(row.content||''));
+  const d=el.querySelector('.down');if(d)d.onclick=()=>downloadFile(row);
+  const o=el.querySelector('.open');if(o)o.onclick=()=>window.open(row.content,'_blank','noopener');
+  const del=el.querySelector('.del');if(del)del.onclick=()=>removeItem(row);
+  return el;
+}
+async function renderBundle(row){
+  const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.id+'&order=sort_order.asc&created_at.asc');
+  const children=r.ok?await r.json():[];
+  const imgs=children.filter(c=>c.kind==='image').slice(0,3);
+  let preview='';
+  if(imgs.length){preview='<div class="project-preview">';for(const im of imgs){const src=await signedUrl(im.file_path);preview+=src?'<img src="'+escapeHtml(src)+'" alt="项目图片">':'';}if(children.length>3)preview+='<div class="more">+'+(children.length-3)+'</div>';preview+='</div>';}
+  const first=children.find(c=>c.content)||{};
+  const el=document.createElement('div');el.className='item';
+  el.innerHTML='<div class="item-top">'+badge('bundle')+'<span class="meta">'+timeStr(row.created_at)+' · '+remain(row)+'</span></div>'+
+    '<div class="project-title">'+escapeHtml(row.content||'未命名项目')+'</div>'+
+    '<div class="summary">'+children.length+' 项内容'+(first.content?' · '+escapeHtml(String(first.content).slice(0,60)):'')+'</div>'+preview+
+    '<div class="actions"><button class="btn sm view">查看项目</button><button class="btn sm danger del">'+I.trash+'删除项目</button></div>';
+  el.querySelector('.view').onclick=()=>openDetail(row,children);
+  el.querySelector('.project-title').onclick=()=>openDetail(row,children);
+  el.querySelector('.del').onclick=()=>removeBundle(row,children);
+  return el;
+}
+async function openDetail(row,children){
+  if(!children){const r=await api('/rest/v1/ktb_items?select=*&bundle_id=eq.'+row.id+'&order=sort_order.asc&created_at.asc');children=r.ok?await r.json():[];}
+  $('detailTitle').textContent=row.content||'项目详情';
+  const body=$('detailBody');body.innerHTML='';
+  for(const c of children)body.appendChild(await renderItem(c,true));
+  $('detailMask').style.display='flex';
+}
+async function removeItem(row){
+  if(row.file_path)await deleteObject(row.file_path);
+  const r=await api('/rest/v1/ktb_items?id=eq.'+row.id,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('已彻底删除');$('detailMask').style.display='none';loadList();}else toast('删除失败');
+}
+async function removeBundle(row,children){
+  for(const c of children)if(c.file_path)await deleteObject(c.file_path);
+  await api('/rest/v1/ktb_items?bundle_id=eq.'+row.id,{method:'DELETE'});
+  const r=await api('/rest/v1/ktb_items?id=eq.'+row.id,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('项目已彻底删除');$('detailMask').style.display='none';loadList();}else toast('删除失败');
+}
+async function openManage(){$('manageMask').style.display='flex';await loadManage();}
+async function loadManage(){
+  const r=await api('/rest/v1/ktb_items?select=*&order=created_at.desc&limit=500');
+  if(!r.ok){toast('加载失败');return;}
+  const rows=await r.json();
+  $('manageCount').textContent='共 '+rows.length+' 条内容';
+  const box=$('manageList');box.innerHTML='';
+  if(!rows.length){box.innerHTML='<div class="empty">没有内容</div>';return;}
+  for(const row of rows){
+    const el=document.createElement('div');el.className='item';
+    const label=row.kind==='image'?('图片 · '+escapeHtml(row.file_name||'')):(row.kind==='bundle'?'项目 · ':'')+escapeHtml(String(row.content||'').slice(0,80));
+    el.innerHTML='<div class="item-top"><label style="display:flex;align-items:center;gap:9px;margin:0;cursor:pointer"><input type="checkbox" class="pick" style="width:auto;margin:0" value="'+row.id+'" data-path="'+escapeHtml(row.file_path||'')+'">'+badge(row.kind)+'</label><span class="meta">'+timeStr(row.created_at)+' · '+remain(row)+'</span></div><div class="summary">'+label+'</div>';
+    box.appendChild(el);
+  }
+}
+function picked(){return [...document.querySelectorAll('#manageList .pick:checked')];}
+async function purge(ids,paths,all){
+  if(!ids.length&&!all){toast('请先选择内容');return;}
+  const n=all?'全部':ids.length;
+  if(!window.confirm('确定彻底删除'+n+'条内容吗？图片文件会同时从服务器存储中删除，无法恢复。'))return;
+  for(const p of paths){if(p)await deleteObject(p);}
+  const filter=all?'id=not.is.null':'id=in.('+ids.join(',')+')';
+  const r=await api('/rest/v1/ktb_items?'+filter,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('已彻底删除');listSig='';loadList();await loadManage();}else toast('删除失败');
+}
+$('manageBtn').onclick=openManage;
+$('manageClose').onclick=()=>$('manageMask').style.display='none';
+$('manageMask').onclick=e=>{if(e.target===$('manageMask'))$('manageMask').style.display='none';};
+$('manageRefresh').onclick=loadManage;
+$('manageAll').onclick=()=>document.querySelectorAll('#manageList .pick').forEach(c=>c.checked=true);
+$('manageNone').onclick=()=>document.querySelectorAll('#manageList .pick').forEach(c=>c.checked=false);
+$('manageDelete').onclick=()=>{const p=picked();purge(p.map(c=>c.value),p.map(c=>c.dataset.path),false);};
+$('manageClear').onclick=async()=>{const r=await api('/rest/v1/ktb_items?select=file_path');const paths=r.ok?(await r.json()).map(x=>x.file_path):[];purge([],paths,true);};
+
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);toast('已复制');}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('已复制');}
+}
+async function downloadFile(row){
+  const url=await signedUrl(row.file_path);if(!url){toast('下载链接生成失败');return;}
+  try{const r=await fetch(url);if(!r.ok)throw 0;const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=row.file_name||'image';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已开始下载');}catch(e){toast('下载失败');}
+}
+
+async function compressImage(file){
+  const MAX=2*1024*1024,DIM=1920;
+  if(file.size<=MAX)return file;
+  let img;
+  try{img=await createImageBitmap(file);}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});}
+  const w=img.width||img.naturalWidth,h=img.height||img.naturalHeight;
+  const scale=Math.min(1,DIM/Math.max(w,h));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  const isPng=file.type==='image/png';let q=.82,blob=null;
+  do{blob=await new Promise(res=>canvas.toBlob(res,isPng?'image/png':'image/jpeg',q));q-=.12;}while(blob&&blob.size>MAX&&q>.45);
+  if(!blob)return file;
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.'+(isPng?'png':'jpg'),{type:blob.type});
+}
+async function uploadImage(file){
+  const packed=await compressImage(file);
+  const ext=(packed.name.split('.').pop()||'jpg').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||'jpg';
+  const path='ktb/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+  const r=await api('/storage/v1/object/'+BUCKET+'/'+path,{method:'POST',headers:{'Content-Type':packed.type||'image/jpeg','x-upsert':'false'},body:packed});
+  if(!r.ok)throw new Error('图片上传失败 '+r.status);
+  return{path,name:packed.name,size:packed.size,original:file.size};
+}
+function ttlFields(){const ttl=Number($('ttl').value);return{ttl_hours:ttl,expires_at:ttl?new Date(Date.now()+ttl*3600000).toISOString():null};}
+async function send(){
+  const btn=$('sendBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>发送中';
+  try{
+    const t=ttlFields();let rows;
+    if(curMode==='text'){
+      const v=$('inText').value.trim();if(!v)throw new Error('请输入文字');
+      rows=[Object.assign({kind:'text',content:v},t)];
+    }else if(curMode==='link'){
+      let v=$('inLink').value.trim();if(!v)throw new Error('请输入网址');if(!/^https?:\/\//i.test(v))v='https://'+v;
+      rows=[Object.assign({kind:'link',content:v},t)];
+    }else if(curMode==='image'){
+      if(!fileData)throw new Error('请先选择图片');
+      const up=await uploadImage(fileData);
+      rows=[Object.assign({kind:'image',content:'',file_path:up.path,file_name:up.name},t)];
+      if(up.original>up.size)toast('图片已压缩 '+Math.round(up.original/1024)+'KB → '+Math.round(up.size/1024)+'KB');
+    }else{
+      if(!bundle.length)throw new Error('请先添加项目内容');
+      const id=crypto.randomUUID();
+      const full=o=>Object.assign({content:null,file_path:null,file_name:null,bundle_id:id,sort_order:0},o,t);
+      const out=[full({kind:'bundle',content:$('bundleTitle').value.trim()||'未命名项目',sort_order:0})];let order=1;
+      for(const item of bundle){
+        if(item.kind==='image'){
+          const up=await uploadImage(item.file);
+          out.push(full({kind:'image',content:'',file_path:up.path,file_name:up.name,sort_order:order++}));
+        }else{
+          out.push(full({kind:item.kind,content:item.content,sort_order:order++}));
+        }
+      }
+      rows=out;
+    }
+    const r=await api('/rest/v1/ktb_items',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(rows)});
+    if(!r.ok)throw new Error('发送失败 '+r.status+' '+(await r.text()).slice(0,120));
+    if(curMode==='text')$('inText').value='';if(curMode==='link')$('inLink').value='';
+    if(curMode==='image'){fileData=null;$('fileImage').value='';$('previewImage').style.display='none';$('dropImage').textContent='点击选择图片';}
+    if(curMode==='bundle'){bundle=[];renderDraft();$('bundleTitle').value='';$('bundleText').value='';$('bundleLink').value='';}
+    toast(curMode==='bundle'?'项目已创建':'已发送');loadList();
+  }catch(e){toast(e.message||'发送失败');}
+  finally{btn.disabled=false;btn.textContent=curMode==='bundle'?'创建项目':'发送';}
+}
+function renderDraft(){
+  const box=$('bundleDraft');if(!bundle.length){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='block';box.innerHTML='';
+  bundle.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='draft-row';
+    const thumb=item.kind==='image'?'<img src="'+item.preview+'" alt="">':'';
+    const label=item.kind==='image'?('图片 · '+item.file.name):(item.kind==='link'?'网址 · ':'文字 · ')+escapeHtml(String(item.content).slice(0,40));
+    row.innerHTML=thumb+'<span class="grow">'+label+'</span><button class="btn sm danger">移除</button>';
+    row.querySelector('button').onclick=()=>{bundle.splice(i,1);renderDraft();};
+    box.appendChild(row);
+  });
+}
+function addBundleText(){const v=$('bundleText').value.trim();if(!v)return toast('请输入文字');bundle.push({kind:'text',content:v});$('bundleText').value='';renderDraft();}
+function addBundleLink(){let v=$('bundleLink').value.trim();if(!v)return toast('请输入网址');if(!/^https?:\/\//i.test(v))v='https://'+v;bundle.push({kind:'link',content:v});$('bundleLink').value='';renderDraft();}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');curMode=b.dataset.mode;
+  ['Text','Link','Image','Bundle'].forEach(n=>{$('pane'+n).style.display=n.toLowerCase()===curMode?'block':'none';});
+  $('sendBtn').textContent=curMode==='bundle'?'创建项目':'发送';
+});
+$('themeBtn').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('lgBtn').onclick=login;$('lgPwd').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('sendBtn').onclick=send;$('logoutBtn').onclick=()=>{clearSession();showLogin();};
+$('detailClose').onclick=()=>$('detailMask').style.display='none';
+$('detailMask').onclick=e=>{if(e.target===$('detailMask'))$('detailMask').style.display='none';};
+$('dropImage').onclick=()=>$('fileImage').click();
+$('fileImage').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('请选择图片');
+  if(f.size>20*1024*1024){toast('原图不能超过 20MB');e.target.value='';return;}
+  fileData=f;const rd=new FileReader();rd.onload=()=>{$('previewImage').src=rd.result;$('previewImage').style.display='block';$('dropImage').textContent=f.name;};rd.readAsDataURL(f);
+};
+$('dropBundle').onclick=()=>$('fileBundle').click();
+$('fileBundle').onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  for(const f of files){
+    if(!f.type.startsWith('image/')||f.size>20*1024*1024)continue;
+    const rd=new FileReader();rd.onload=()=>{bundle.push({kind:'image',file:f,preview:rd.result});renderDraft();};rd.readAsDataURL(f);
+  }
+  e.target.value='';
+};
+$('addText').onclick=addBundleText;$('addLink').onclick=addBundleLink;
+$('bundleText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addBundleText();}});
+$('bundleLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBundleLink();}});
+
+$('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;
+loadSession();if(session&&session.access_token)enterApp();else{$('lgEmail').value=window.KTB_ADMIN_EMAIL||'';showLogin();}
+</script>
+</body>
+</html>
