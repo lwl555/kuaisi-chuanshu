@@ -35,6 +35,14 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 .icon-btn svg{width:17px;height:17px}
 .status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:4px}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.warm-bar{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:16px;font-size:13px;color:var(--text)}
+.warm-bar .grow{flex:1;min-width:0}
+.warm-bar .icon-btn{width:26px;height:26px;flex-shrink:0}
+.quote-bar{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:16px;font-size:12px;color:var(--muted);min-height:42px}
+.quote-bar #greeting{flex-shrink:0;color:var(--accent)}
+.quote-bar #quoteText{flex:1;min-width:0;color:var(--text);font-size:13px;line-height:1.5}
+.quote-bar #quoteNext{flex-shrink:0;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:4px 6px}
+.quote-bar #quoteNext:hover{color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:18px}
 .tab{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 4px;border-radius:7px;cursor:pointer;font-size:13px}
@@ -107,6 +115,27 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 .login-card{text-align:left}
 .login h1{font-size:20px;font-weight:600;margin:0 0 4px}
 .login p{font-size:13px;color:var(--muted);margin:0 0 20px}
+@media (min-width:900px){.wrap{max-width:860px}}
+@media (max-width:520px){
+  .wrap{padding:16px 12px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  header{flex-wrap:wrap;gap:12px}
+  .brand-sub{display:none}
+  .status #syncText{display:none}
+  .head-actions{margin-left:auto}
+  .icon-btn{width:32px;height:32px}
+  .tabs .tab{font-size:12px;padding:8px 2px}
+  .card{padding:16px}
+  textarea,input[type=text],input[type=password],input[type=email],select{font-size:16px}
+  .actions .btn{flex:1 1 auto}
+  .bundle-add{grid-template-columns:1fr}
+  .bundle-add .btn{height:auto}
+  .viewer-bar{gap:6px;padding:8px}
+  .viewer-name{display:none}
+  .dialog-head{padding:14px}
+  .dialog-body{padding:4px 14px 14px}
+  .quote-bar{gap:8px;padding:9px 10px}
+  .quote-bar #quoteText{font-size:12px}
+}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -143,6 +172,17 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
       <button class="icon-btn" id="logoutBtn" title="退出登录"></button>
     </div>
   </header>
+
+  <div class="warm-bar" id="warmBar" style="display:none">
+    <span class="grow" id="warmText"></span>
+    <button class="icon-btn" id="warmClose" title="知道了"></button>
+  </div>
+
+  <div class="quote-bar">
+    <span id="greeting">你好</span>
+    <span id="quoteText">今天也要好好照顾自己。</span>
+    <button id="quoteNext" title="换一句">换一句</button>
+  </div>
 
   <div class="card">
     <div class="tabs">
@@ -248,8 +288,31 @@ function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'
 function loadSession(){try{session=JSON.parse(localStorage.getItem('ktb_session')||'null');}catch(e){session=null;}if(session&&session.access_token&&expired(session.access_token))session=null;}
 function saveSession(s){session=s;localStorage.setItem('ktb_session',JSON.stringify(s));}
 function clearSession(){session=null;localStorage.removeItem('ktb_session');}
-function applyTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('ktb_theme',t);$('themeBtn').innerHTML=t==='dark'?I.sun:I.moon;}
-applyTheme(localStorage.getItem('ktb_theme')||'light');
+function applyTheme(t,persist=true){document.documentElement.dataset.theme=t;if(persist)localStorage.setItem('ktb_theme',t);$('themeBtn').innerHTML=t==='dark'?I.sun:I.moon;}
+function hourNow(){return new Date().getHours();}
+function autoTheme(){const h=hourNow();return h>=22||h<6?'dark':'light';}
+const savedTheme=localStorage.getItem('ktb_theme');
+applyTheme(savedTheme||autoTheme(),!!savedTheme);
+setInterval(()=>{if(!localStorage.getItem('ktb_theme'))applyTheme(autoTheme(),false);},600000);
+function period(){const h=hourNow();return h<5?'凌晨':h<9?'早晨':h<11?'上午':h<14?'中午':h<18?'下午':h<21?'傍晚':'夜晚';}
+const GREET={凌晨:'凌晨好',早晨:'早上好',上午:'上午好',中午:'中午好',下午:'下午好',傍晚:'傍晚好',夜晚:'晚上好'};
+const QUOTES={
+凌晨:['夜深了，别熬太晚，明天的事明天再做。','这么晚还在忙，记得给自己留点休息。','安静的夜里，慢一点也没关系。','把今天的疲惫放下，先好好睡一觉。'],
+早晨:['新的一天，慢慢来，一件一件做好。','早起的你，已经赢过昨天的自己。','今天的风会往你这边吹，别急。','给自己一个从容的早晨。'],
+上午:['专注当下，你已经做得很好了。','把重要的事先做完，剩下的交给时间。','一步一步来，路会自己展开。','认真的人，运气都不会太差。'],
+中午:['记得吃饭，照顾好自己。','停下来歇一会儿，下午会更有精神。','好好午休，是给下午的自己充电。','再忙也要好好吃顿饭。'],
+下午:['再坚持一下，今天也会有好的结果。','你做的每一点，都在悄悄累计。','保持节奏，别和别人比快慢。','下午的阳光，也照着你认真做的事。'],
+傍晚:['辛苦了，今天也认真生活过了。','给自己一点表扬，你值得。','天黑之前，把心事放轻一点。','今天已经很好了，不必再苛责自己。'],
+夜晚:['今天已经够了，剩下的交给明天。','晚一点关机，但别太晚睡。','把烦恼留在今天，明天会轻一点。','夜色温柔，你也值得被温柔对待。'],
+通用:['不是每件事都要立刻有结果。','你已经比想象中走得更远了。','允许自己有慢下来的时刻。','把日子过成自己喜欢的样子。','小事做好了，就是大事。','别急，好东西需要时间。','今天的小努力，是明天的底气。','照顾好自己，再照顾好事情。','你认真过的每一天，都算数。','保持热爱，也保持休息。','心放宽一点，路就宽一点。','不必完美，完成就很好。','累了就停一停，不是放弃。','把注意力放在能控制的事上。','今天也要对自己温柔一点。','简单的快乐，也很珍贵。','一步一个脚印，就已经很快了。','愿你忙有所值，闲有所趣。','一切都会慢慢好起来。','别让焦虑替你做决定。']
+};
+let lastQuote='';
+function pickQuote(){const p=period();const pool=QUOTES[p].concat(QUOTES.通用);let q;do{q=pool[Math.floor(Math.random()*pool.length)];}while(q===lastQuote&&pool.length>1);lastQuote=q;$('quoteText').textContent=q;}
+function initWarm(){const h=hourNow();if(h<5&&!sessionStorage.getItem('ktb_night_tip')){$('warmText').textContent='已经凌晨了，早点休息吧，内容我会替你收好。';$('warmBar').style.display='flex';}}
+function initGreeting(){$('greeting').textContent=GREET[period()];pickQuote();initWarm();}
+$('quoteNext').onclick=pickQuote;
+$('warmClose').onclick=()=>{sessionStorage.setItem('ktb_night_tip','1');$('warmBar').style.display='none';};
+setInterval(pickQuote,60000);
 
 async function api(path,opts={}){
   const h=Object.assign({'apikey':AK},opts.headers||{});
@@ -544,6 +607,7 @@ $('bundleText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){
 $('bundleLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBundleLink();}});
 
 $('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;$('refreshBtn').innerHTML=I.refresh;$('vClose').innerHTML=I.close;
+initGreeting();
 loadSession();if(session&&session.access_token)enterApp();else{$('lgEmail').value=localStorage.getItem('ktb_email')||'';showLogin();}
 </script>
 </body>
