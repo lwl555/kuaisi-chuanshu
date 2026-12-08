@@ -277,7 +277,7 @@ const I={
  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg>',
  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
-let session=null,curMode='text',fileData=null,bundle=[],timer=null,listSig='';
+let session=null,curMode='text',fileData=null,bundle=[],timer=null,listSig='',rowNodes=new Map();
 let vz=1,vx=0,vy=0,drag=null,viewerRow=null;
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
@@ -335,8 +335,15 @@ async function login(){
   }catch(e){$('lgErr').textContent=e.message||'登录失败';$('lgErr').style.display='block';}
   finally{$('lgBtn').disabled=false;$('lgBtn').textContent='登录';}
 }
-function showLogin(){$('appView').style.display='none';$('loginView').style.display='block';clearInterval(timer);}
-function enterApp(){$('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=localStorage.getItem('ktb_email')||'';listSig='';callCleanup();loadList();clearInterval(timer);timer=setInterval(loadList,3000);}
+function showLogin(){$('appView').style.display='none';$('loginView').style.display='block';clearInterval(timer);rowNodes.clear();listSig='';$('list').innerHTML='';sessionStorage.removeItem('ktb_cache');}
+function enterApp(){
+  $('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=localStorage.getItem('ktb_email')||'';
+  rowNodes.clear();listSig='';
+  const cached=sessionStorage.getItem('ktb_cache');
+  if(cached){try{renderRows(JSON.parse(cached));}catch(e){sessionStorage.removeItem('ktb_cache');loadList();}}
+  else loadList();
+  callCleanup();
+}
 
 async function signedUrl(path){
   if(!path)return'';
@@ -365,18 +372,38 @@ function remain(row){
 function timeStr(ts){return new Date(ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
 function badge(kind){return kind==='link'?'<span class="badge blue">网址</span>':kind==='image'?'<span class="badge">图片</span>':kind==='bundle'?'<span class="badge blue">项目</span>':'<span class="badge">文字</span>';}
 
+function rowSig(r){return JSON.stringify([r.id,r.kind,r.content,r.file_path,r.file_name,r.created_at,r.expires_at,r.bundle_id,r.sort_order]);}
+async function renderRows(rows){
+  $('cnt').textContent=rows.length+' 条';
+  const sig=JSON.stringify(rows.map(rowSig));
+  listSig=sig;
+  const box=$('list');
+  const ids=new Set(rows.map(r=>r.id));
+  for(const [id,entry] of rowNodes){if(!ids.has(id)){entry.el.remove();rowNodes.delete(id);}}
+  const nodes=[];
+  for(const row of rows){
+    const s=rowSig(row);
+    let entry=rowNodes.get(row.id);
+    if(!entry||entry.sig!==s){
+      const el=row.kind==='bundle'?await renderBundle(row):await renderItem(row,false);
+      if(entry)entry.el.remove();
+      entry={el,sig:s};rowNodes.set(row.id,entry);
+    }
+    nodes.push(entry.el);
+  }
+  const empty=box.querySelector('.empty');
+  if(!rows.length){if(!empty)box.innerHTML='<div class="empty">还没有内容，发送一条试试</div>';return;}
+  if(empty)empty.remove();
+  for(let i=0;i<nodes.length;i++){if(box.children[i]!==nodes[i])box.insertBefore(nodes[i],box.children[i]||null);}
+}
 async function loadList(){
   const filter=encodeURIComponent('(bundle_id.is.null,kind.eq.bundle)');
   const r=await api('/rest/v1/ktb_items?select=*&or='+filter+'&order=created_at.desc&limit=100');
   if(!r.ok){if(r.status===401){clearSession();showLogin();}else{$('syncText').textContent='同步失败';}return;}
   const rows=await r.json();
-  $('cnt').textContent=rows.length+' 条';$('syncText').textContent='已连接';$('syncDot').style.background='var(--ok)';
-  const sig=JSON.stringify(rows.map(r=>[r.id,r.kind,r.content,r.file_path,r.file_name,r.created_at,r.expires_at,r.bundle_id,r.sort_order]));
-  if(sig===listSig)return;
-  listSig=sig;
-  const box=$('list');box.innerHTML='';
-  if(!rows.length){box.innerHTML='<div class="empty">还没有内容，发送一条试试</div>';return;}
-  for(const row of rows)box.appendChild(row.kind==='bundle'?await renderBundle(row):await renderItem(row,false));
+  $('syncText').textContent='已连接';$('syncDot').style.background='var(--ok)';
+  sessionStorage.setItem('ktb_cache',JSON.stringify(rows));
+  await renderRows(rows);
 }
 async function renderItem(row,inBundle){
   const el=document.createElement('div');el.className='item';let body='';
