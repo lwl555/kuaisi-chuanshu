@@ -92,6 +92,12 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 .dialog-head h3{font-size:15px;font-weight:600;margin:0}
 .dialog-body{padding:6px 18px 18px;overflow:auto}
 .dialog-body .item{box-shadow:none;margin-top:12px}
+.viewer{width:100%;max-width:1000px;height:86vh;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.viewer-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.viewer-bar .zoom{font-size:12px;color:var(--muted);min-width:42px;text-align:center}
+.viewer-stage{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--surface);cursor:grab;touch-action:none}
+.viewer-stage img{max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+.viewer-name{font-size:12px;color:var(--muted);margin-left:auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--text);color:var(--bg);border-radius:9px;padding:9px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:100}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .err{color:var(--danger);font-size:13px;margin-bottom:12px;display:none}
@@ -171,7 +177,7 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
     <button class="btn primary block" id="sendBtn">发送</button>
   </div>
 
-  <div class="list-head"><h2>内容列表</h2><span id="cnt">0 条</span></div>
+  <div class="list-head"><h2>内容列表</h2><div style="display:flex;align-items:center;gap:8px"><span id="cnt">0 条</span><button class="icon-btn" id="refreshBtn" title="立即刷新"></button></div></div>
   <div id="list"></div>
 </div>
 
@@ -199,6 +205,21 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
   </div>
 </div>
 
+<div class="mask" id="viewerMask" style="display:none">
+  <div class="viewer">
+    <div class="viewer-bar">
+      <button class="icon-btn" id="vOut" title="缩小">−</button>
+      <span class="zoom" id="vZoom">100%</span>
+      <button class="icon-btn" id="vIn" title="放大">+</button>
+      <button class="btn sm" id="vFit">适应</button>
+      <button class="btn sm" id="vDown">下载</button>
+      <span class="viewer-name" id="vName"></span>
+      <button class="icon-btn" id="vClose" title="关闭"></button>
+    </div>
+    <div class="viewer-stage" id="vStage"><img id="vImg" alt="图片详情"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
 <script>
@@ -213,9 +234,11 @@ const I={
  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M14 8l4 4-4 4M18 12H9"/></svg>',
  manage:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>',
+ refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg>',
  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 let session=null,curMode='text',fileData=null,bundle=[],timer=null,listSig='';
+let vz=1,vx=0,vy=0,drag=null,viewerRow=null;
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
 function parseJwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){return{};}}
@@ -245,12 +268,12 @@ async function login(){
   try{
     const r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':AK,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
     const d=await r.json();if(!r.ok||!d.access_token)throw new Error(d.msg||d.error_description||'邮箱或密码错误');
-    saveSession(d);enterApp();
+    localStorage.setItem('ktb_email',email);saveSession(d);enterApp();
   }catch(e){$('lgErr').textContent=e.message||'登录失败';$('lgErr').style.display='block';}
   finally{$('lgBtn').disabled=false;$('lgBtn').textContent='登录';}
 }
 function showLogin(){$('appView').style.display='none';$('loginView').style.display='block';clearInterval(timer);}
-function enterApp(){$('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=window.KTB_ADMIN_EMAIL||'';listSig='';callCleanup();loadList();clearInterval(timer);timer=setInterval(loadList,3000);}
+function enterApp(){$('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=localStorage.getItem('ktb_email')||'';listSig='';callCleanup();loadList();clearInterval(timer);timer=setInterval(loadList,3000);}
 
 async function signedUrl(path){
   if(!path)return'';
@@ -308,6 +331,7 @@ async function renderItem(row,inBundle){
     (row.kind==='image'?'<button class="btn sm down">'+I.down+'下载</button>':'')+
     (row.kind==='link'?'<button class="btn sm open">'+I.open+'打开</button>':'')+
     (inBundle?'':'<button class="btn sm danger del">'+I.trash+'删除</button>')+'</div>';
+  const im=el.querySelector('img.shot');if(im)im.onclick=()=>openViewer(src,row);
   el.querySelector('.copy').onclick=()=>copyText(row.kind==='image'?(row.file_name||''):(row.content||''));
   const d=el.querySelector('.down');if(d)d.onclick=()=>downloadFile(row);
   const o=el.querySelector('.open');if(o)o.onclick=()=>window.open(row.content,'_blank','noopener');
@@ -319,7 +343,7 @@ async function renderBundle(row){
   const children=r.ok?await r.json():[];
   const imgs=children.filter(c=>c.kind==='image').slice(0,3);
   let preview='';
-  if(imgs.length){preview='<div class="project-preview">';for(const im of imgs){const src=await signedUrl(im.file_path);preview+=src?'<img src="'+escapeHtml(src)+'" alt="项目图片">':'';}if(children.length>3)preview+='<div class="more">+'+(children.length-3)+'</div>';preview+='</div>';}
+  if(imgs.length){preview='<div class="project-preview">';for(const im of imgs){const src=await signedUrl(im.file_path);preview+=src?'<img class="pimg" src="'+escapeHtml(src)+'" alt="项目图片">':'';}if(children.length>3)preview+='<div class="more">+'+(children.length-3)+'</div>';preview+='</div>';}
   const first=children.find(c=>c.content)||{};
   const el=document.createElement('div');el.className='item';
   el.innerHTML='<div class="item-top">'+badge('bundle')+'<span class="meta">'+timeStr(row.created_at)+' · '+remain(row)+'</span></div>'+
@@ -329,6 +353,7 @@ async function renderBundle(row){
   el.querySelector('.view').onclick=()=>openDetail(row,children);
   el.querySelector('.project-title').onclick=()=>openDetail(row,children);
   el.querySelector('.del').onclick=()=>removeBundle(row,children);
+  el.querySelectorAll('.pimg').forEach((node,i)=>node.onclick=()=>openViewer(node.src,imgs[i]));
   return el;
 }
 async function openDetail(row,children){
@@ -382,6 +407,25 @@ $('manageAll').onclick=()=>document.querySelectorAll('#manageList .pick').forEac
 $('manageNone').onclick=()=>document.querySelectorAll('#manageList .pick').forEach(c=>c.checked=false);
 $('manageDelete').onclick=()=>{const p=picked();purge(p.map(c=>c.value),p.map(c=>c.dataset.path),false);};
 $('manageClear').onclick=async()=>{const r=await api('/rest/v1/ktb_items?select=file_path');const paths=r.ok?(await r.json()).map(x=>x.file_path):[];purge([],paths,true);};
+
+function applyView(){$('vImg').style.transform='translate('+vx+'px,'+vy+'px) scale('+vz+')';$('vZoom').textContent=Math.round(vz*100)+'%';}
+function openViewer(src,row){
+  if(!src)return toast('图片暂不可用');
+  viewerRow=row;vz=1;vx=0;vy=0;
+  $('vImg').src=src;$('vName').textContent=(row&&row.file_name)||'图片详情';
+  applyView();$('viewerMask').style.display='flex';
+}
+function closeViewer(){$('viewerMask').style.display='none';$('vImg').removeAttribute('src');}
+$('vIn').onclick=()=>{vz=Math.min(5,vz*1.25);applyView();};
+$('vOut').onclick=()=>{vz=Math.max(.2,vz/1.25);applyView();};
+$('vFit').onclick=()=>{vz=1;vx=0;vy=0;applyView();};
+$('vClose').onclick=closeViewer;
+$('vDown').onclick=()=>{if(viewerRow)downloadFile(viewerRow);else toast('无法下载');};
+$('vStage').addEventListener('wheel',e=>{e.preventDefault();vz=Math.min(5,Math.max(.2,vz*(e.deltaY<0?1.1:.9)));applyView();},{passive:false});
+$('vStage').addEventListener('pointerdown',e=>{drag={x:e.clientX-vx,y:e.clientY-vy};$('vStage').setPointerCapture(e.pointerId);$('vStage').style.cursor='grabbing';});
+$('vStage').addEventListener('pointermove',e=>{if(!drag)return;vx=e.clientX-drag.x;vy=e.clientY-drag.y;applyView();});
+$('vStage').addEventListener('pointerup',()=>{drag=null;$('vStage').style.cursor='grab';});
+$('viewerMask').onclick=e=>{if(e.target===$('viewerMask'))closeViewer();};
 
 async function copyText(text){
   try{await navigator.clipboard.writeText(text);toast('已复制');}
@@ -475,6 +519,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   $('sendBtn').textContent=curMode==='bundle'?'创建项目':'发送';
 });
 $('themeBtn').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('refreshBtn').onclick=async()=>{await loadList();toast('已刷新');};
 $('lgBtn').onclick=login;$('lgPwd').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 $('sendBtn').onclick=send;$('logoutBtn').onclick=()=>{clearSession();showLogin();};
 $('detailClose').onclick=()=>$('detailMask').style.display='none';
@@ -498,8 +543,8 @@ $('addText').onclick=addBundleText;$('addLink').onclick=addBundleLink;
 $('bundleText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addBundleText();}});
 $('bundleLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBundleLink();}});
 
-$('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;
-loadSession();if(session&&session.access_token)enterApp();else{$('lgEmail').value=window.KTB_ADMIN_EMAIL||'';showLogin();}
+$('themeBtn').innerHTML=I.moon;$('logoutBtn').innerHTML=I.logout;$('detailClose').innerHTML=I.close;$('manageBtn').innerHTML=I.manage;$('manageClose').innerHTML=I.close;$('refreshBtn').innerHTML=I.refresh;$('vClose').innerHTML=I.close;
+loadSession();if(session&&session.access_token)enterApp();else{$('lgEmail').value=localStorage.getItem('ktb_email')||'';showLogin();}
 </script>
 </body>
 </html>
