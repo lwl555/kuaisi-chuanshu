@@ -86,6 +86,12 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 .body-text a{color:var(--accent);text-decoration:none}
 .body-text a:hover{text-decoration:underline}
 .item img.shot{display:block;width:100%;max-height:280px;object-fit:contain;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);margin:6px 0 10px}
+.qrbox{display:none;margin:8px 0 11px;padding:10px 12px;border:1px solid var(--border);border-left:3px solid var(--ok);border-radius:var(--radius-sm);background:var(--surface)}
+.qrbox.on{display:block}
+.qrline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.qrtag{font-size:11px;color:var(--ok);white-space:nowrap}
+.qrurl{font-size:12px;color:var(--accent);word-break:break-all;text-decoration:none}
+.qrfoot{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .project-preview{display:flex;gap:6px;margin:8px 0 12px}
 .project-preview img{width:52px;height:52px;object-fit:cover;border:1px solid var(--border);border-radius:8px}
@@ -262,6 +268,7 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
+<script src="jsQR.js"></script>
 <script>
 const U=window.KTB_URL, AK=window.KTB_ANON, BUCKET=window.KTB_BUCKET;
 const $=id=>document.getElementById(id);
@@ -284,6 +291,38 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 function parseJwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){return{};}}
 function expired(tok){const p=parseJwt(tok);return !p.exp||p.exp*1000<Date.now()+60000;}
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* 二维码识别：把图片解码成文本/网址，结果按 file_path 缓存，避免重复解码 */
+const qrCache=new Map();
+function normalizeUrl(s){
+  s=String(s||'').trim();if(!s)return'';
+  if(/^https?:\/\//i.test(s))return s;
+  if(/^[a-z][a-z0-9+.-]*:\/\//i.test(s))return s;
+  if(/^www\./i.test(s))return 'https://'+s;
+  if(/^[^\s@]+\.[^\s@]+$/.test(s)&&!/\s/.test(s))return 'https://'+s;
+  return'';
+}
+async function detectQr(row,src){
+  if(!src||typeof jsQR!=='function')return null;
+  const key=row.file_path||row.id||src;
+  if(qrCache.has(key))return qrCache.get(key);
+  qrCache.set(key,null);
+  try{
+    const r=await fetch(src);if(!r.ok)return null;
+    const blob=await r.blob();
+    let bmp;
+    if(typeof createImageBitmap==='function'){bmp=await createImageBitmap(blob);}
+    else{bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob);});}
+    const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight;
+    const scale=Math.min(1,1400/Math.max(w,h));
+    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
+    const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bmp,0,0,cv.width,cv.height);
+    const img=cx.getImageData(0,0,cv.width,cv.height);
+    const code=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+    const raw=code&&code.data?String(code.data).trim():'';
+    const result=raw?{text:raw,url:normalizeUrl(raw)}:null;
+    qrCache.set(key,result);return result;
+  }catch(e){return null;}
+}
 function uuid(){
   try{if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch(e){}
   if(window.crypto&&typeof crypto.getRandomValues==='function'){
@@ -418,11 +457,12 @@ async function loadList(){
   await renderRows(rows);
 }
 async function renderItem(row,inBundle){
-  const el=document.createElement('div');el.className='item';let body='';
+  const el=document.createElement('div');el.className='item';let body='';let imgSrc='';
   if(row.kind==='image'){
-    const src=await signedUrl(row.file_path);
-    body=src?'<img class="shot" src="'+escapeHtml(src)+'" alt="图片">':'<div class="body-text">图片暂不可用</div>';
+    imgSrc=await signedUrl(row.file_path);
+    body=imgSrc?'<img class="shot" src="'+escapeHtml(imgSrc)+'" alt="图片">':'<div class="body-text">图片暂不可用</div>';
     if(row.file_name)body+='<div class="summary">'+escapeHtml(row.file_name)+'</div>';
+    body+='<div class="qrbox" data-qr-for="'+row.id+'"></div>';
   }else if(row.kind==='link'){
     body='<div class="body-text"><a href="'+escapeHtml(row.content)+'" target="_blank" rel="noopener">'+escapeHtml(row.content)+'</a></div>';
   }else{
@@ -433,11 +473,22 @@ async function renderItem(row,inBundle){
     (row.kind==='image'?'<button class="btn sm down">'+I.down+'下载</button>':'')+
     (row.kind==='link'?'<button class="btn sm open">'+I.open+'打开</button>':'')+
     (inBundle?'':'<button class="btn sm danger del">'+I.trash+'删除</button>')+'</div>';
-  const im=el.querySelector('img.shot');if(im)im.onclick=()=>openViewer(src,row);
+  const im=el.querySelector('img.shot');if(im)im.onclick=()=>openViewer(imgSrc,row);
   el.querySelector('.copy').onclick=()=>copyText(row.kind==='image'?(row.file_name||''):(row.content||''));
   const d=el.querySelector('.down');if(d)d.onclick=()=>downloadFile(row);
   const o=el.querySelector('.open');if(o)o.onclick=()=>window.open(row.content,'_blank','noopener');
   const del=el.querySelector('.del');if(del)del.onclick=()=>removeItem(row);
+  if(row.kind==='image'&&imgSrc){
+    const box=el.querySelector('.qrbox');
+    detectQr(row,imgSrc).then(q=>{
+      if(!q||!box||!box.isConnected)return;
+      box.innerHTML='<div class="qrline"><span class="qrtag">二维码内容</span><span class="qrurl">'+escapeHtml(q.text.slice(0,120))+'</span></div>'+
+        '<div class="qrfoot">'+(q.url?'<a class="btn sm" href="'+escapeHtml(q.url)+'" target="_blank" rel="noopener">'+I.open+'点击跳转</a>':'')+
+        '<button class="btn sm qrcopy">'+I.copy+'复制内容</button></div>';
+      box.classList.add('on');
+      const cb=box.querySelector('.qrcopy');if(cb)cb.onclick=()=>copyText(q.text);
+    });
+  }
   return el;
 }
 async function renderBundle(row){
