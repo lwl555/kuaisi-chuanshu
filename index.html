@@ -92,6 +92,19 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 .qrtag{font-size:11px;color:var(--ok);white-space:nowrap}
 .qrurl{font-size:12px;color:var(--accent);word-break:break-all;text-decoration:none}
 .qrfoot{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.perm-item{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-size:13px;cursor:pointer;margin:0}
+.perm-item input{width:auto;margin:0;flex-shrink:0}
+.perm-item.lock{opacity:.55;cursor:not-allowed}
+.acc-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:9px;background:var(--card)}
+.acc-main{flex:1;min-width:0}
+.acc-mail{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-sub{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-btns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.role-tag{font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.role-tag.owner{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-soft)}
+.role-tag.member{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+@media(max-width:520px){.perm-grid{grid-template-columns:1fr}.acc-row{flex-wrap:wrap}.acc-btns{width:100%;justify-content:flex-start}}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .project-preview{display:flex;gap:6px;margin:8px 0 12px}
 .project-preview img{width:52px;height:52px;object-fit:cover;border:1px solid var(--border);border-radius:8px}
@@ -169,7 +182,7 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
   <header>
     <div class="brand">
       <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h11M4 12h8M4 16h11"/><path d="M17 7l3 3-3 3"/></svg></div>
-      <div><div class="brand-name">快传板</div><div class="brand-sub">内容发送后，其他设备自动同步</div></div>
+      <div><div class="brand-name">快传板 <span class="role-tag member" id="roleHint" style="vertical-align:middle"></span></div><div class="brand-sub">内容发送后，其他设备自动同步</div></div>
     </div>
     <div class="head-actions">
       <span class="status"><span class="dot" id="syncDot"></span><span id="syncText">已连接</span></span>
@@ -190,7 +203,7 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
     <button id="quoteNext" title="换一句">换一句</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="sendCard">
     <div class="tabs">
       <button class="tab on" data-mode="text">文字</button>
       <button class="tab" data-mode="link">网址</button>
@@ -236,17 +249,44 @@ textarea:last-child,input:last-child,select:last-child{margin-bottom:0}
 
 <div class="mask" id="manageMask" style="display:none">
   <div class="dialog">
-    <div class="dialog-head"><h3>内容管理</h3><button class="icon-btn" id="manageClose"></button></div>
+    <div class="dialog-head"><h3>管理中心</h3><button class="icon-btn" id="manageClose"></button></div>
     <div class="dialog-body">
-      <div class="actions" style="margin:12px 0">
-        <button class="btn sm" id="manageRefresh">刷新</button>
-        <button class="btn sm" id="manageAll">全选</button>
-        <button class="btn sm" id="manageNone">取消全选</button>
-        <button class="btn sm danger" id="manageDelete">彻底删除所选</button>
-        <button class="btn sm danger" id="manageClear">清空全部</button>
+      <div class="tabs" style="margin:12px 0">
+        <button class="tab on" id="mTabContent">内容管理</button>
+        <button class="tab" id="mTabAccounts">账号管理</button>
       </div>
-      <div class="summary" id="manageCount" style="margin-bottom:10px">加载中…</div>
-      <div id="manageList"></div>
+
+      <div id="mPaneContent">
+        <div class="actions" style="margin:12px 0">
+          <button class="btn sm" id="manageRefresh">刷新</button>
+          <button class="btn sm" id="manageAll">全选</button>
+          <button class="btn sm" id="manageNone">取消全选</button>
+          <button class="btn sm danger" id="manageDelete">彻底删除所选</button>
+          <button class="btn sm danger" id="manageClear">清空全部</button>
+        </div>
+        <div class="summary" id="manageCount" style="margin-bottom:10px">加载中…</div>
+        <div id="manageList"></div>
+      </div>
+
+      <div id="mPaneAccounts" style="display:none">
+        <div class="summary" id="accHint" style="margin:12px 0 10px"></div>
+        <div id="accList"></div>
+        <div id="accCreateBox" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:13px;font-weight:600;margin-bottom:10px">新建子账号</div>
+          <label>邮箱</label>
+          <input type="email" id="newAccEmail" placeholder="someone@example.com" autocomplete="off">
+          <label>初始密码</label>
+          <input type="password" id="newAccPwd" placeholder="至少 6 位" autocomplete="new-password">
+          <label>备注（可选）</label>
+          <input type="text" id="newAccNote" placeholder="例如：同事小王">
+          <label>权限</label>
+          <div class="perm-grid" id="newAccPerms"></div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn primary" id="newAccBtn">创建账号</button>
+            <button class="btn" id="newAccAll">全部权限</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -387,13 +427,33 @@ async function login(){
   finally{$('lgBtn').disabled=false;$('lgBtn').textContent='登录';}
 }
 function showLogin(){$('appView').style.display='none';$('loginView').style.display='block';clearInterval(timer);rowNodes.clear();listSig='';$('list').innerHTML='';sessionStorage.removeItem('ktb_cache');}
-function enterApp(){
+async function enterApp(){
   $('loginView').style.display='none';$('appView').style.display='block';$('lgEmail').value=localStorage.getItem('ktb_email')||'';
   rowNodes.clear();listSig='';
+  await loadMe();
+  applyPermUI();
   const cached=sessionStorage.getItem('ktb_cache');
   if(cached){try{renderRows(JSON.parse(cached));}catch(e){sessionStorage.removeItem('ktb_cache');loadList();}}
   else loadList();
   callCleanup();
+}
+/* 按角色/权限调整界面 */
+function applyPermUI(){
+  const isOwner=myRole==='owner';
+  const canView=can('view'),canSend=can('send'),canDel=can('delete'),canAcc=can('accounts');
+  // 不能查看内容：提示无权限
+  if(!canView){
+    $('list').innerHTML='<div class="empty">当前账号没有查看权限，请联系作者开通。</div>';
+  }
+  // 不能发送：隐藏发送卡片
+  const sendCard=$('sendCard');
+  if(sendCard)sendCard.style.display=canSend?'block':'none';
+  // 管理按钮：需要任一管理能力
+  $('manageBtn').style.display=(canDel||canAcc)?'flex':'none';
+  $('manageBtn').title=isOwner?'管理中心':(canAcc?'内容与账号管理':'内容管理');
+  // 作者标识
+  const badgeEl=$('roleHint');
+  if(badgeEl){badgeEl.textContent=isOwner?'作者':'子账号';badgeEl.className='role-tag '+(isOwner?'owner':'member');}
 }
 
 async function signedUrl(path){
@@ -472,7 +532,7 @@ async function renderItem(row,inBundle){
     '<div class="actions"><button class="btn sm copy">'+I.copy+'复制</button>'+
     (row.kind==='image'?'<button class="btn sm down">'+I.down+'下载</button>':'')+
     (row.kind==='link'?'<button class="btn sm open">'+I.open+'打开</button>':'')+
-    (inBundle?'':'<button class="btn sm danger del">'+I.trash+'删除</button>')+'</div>';
+    (inBundle||!can('delete')?'':'<button class="btn sm danger del">'+I.trash+'删除</button>')+'</div>';
   const im=el.querySelector('img.shot');if(im)im.onclick=()=>openViewer(imgSrc,row);
   el.querySelector('.copy').onclick=()=>copyText(row.kind==='image'?(row.file_name||''):(row.content||''));
   const d=el.querySelector('.down');if(d)d.onclick=()=>downloadFile(row);
@@ -502,10 +562,10 @@ async function renderBundle(row){
   el.innerHTML='<div class="item-top">'+badge('bundle')+'<span class="meta">'+timeStr(row.created_at)+' · '+remain(row)+'</span></div>'+
     '<div class="project-title">'+escapeHtml(row.content||'未命名项目')+'</div>'+
     '<div class="summary">'+children.length+' 项内容'+(first.content?' · '+escapeHtml(String(first.content).slice(0,60)):'')+'</div>'+preview+
-    '<div class="actions"><button class="btn sm view">查看项目</button><button class="btn sm danger del">'+I.trash+'删除项目</button></div>';
+    '<div class="actions"><button class="btn sm view">查看项目</button>'+(can('delete')?'<button class="btn sm danger del">'+I.trash+'删除项目</button>':'')+'</div>';
   el.querySelector('.view').onclick=()=>openDetail(row,children);
   el.querySelector('.project-title').onclick=()=>openDetail(row,children);
-  el.querySelector('.del').onclick=()=>removeBundle(row,children);
+  const bdel=el.querySelector('.del');if(bdel)bdel.onclick=()=>removeBundle(row,children);
   el.querySelectorAll('.pimg').forEach((node,i)=>node.onclick=()=>openViewer(node.src,imgs[i]));
   return el;
 }
@@ -527,7 +587,162 @@ async function removeBundle(row,children){
   const r=await api('/rest/v1/ktb_items?id=eq.'+row.id,{method:'DELETE'});
   if(r.ok||r.status===204){toast('项目已彻底删除');$('detailMask').style.display='none';loadList();}else toast('删除失败');
 }
-async function openManage(){$('manageMask').style.display='flex';await loadManage();}
+/* ========== 账号管理 ========== */
+const PERM_DEFS=[
+  {k:'view',label:'查看内容',desc:'能看到、复制、下载大家发的内容'},
+  {k:'send',label:'发送内容',desc:'能发文字、网址、图片、项目'},
+  {k:'delete',label:'删除内容',desc:'能彻底删除内容池里的任何内容'},
+  {k:'accounts',label:'管理账号',desc:'能创建、修改、删除其他子账号'}
+];
+let myRole='none',myPerms=[];
+async function loadMe(){
+  try{
+    const r=await api('/rest/v1/rpc/ktb_me',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(r.ok){const d=await r.json();const row=Array.isArray(d)?d[0]:d;if(row){myRole=row.role||'none';myPerms=row.perms||[];}}
+  }catch(e){}
+}
+function can(p){return myRole==='owner'||myPerms.indexOf(p)>=0;}
+function permLabels(perms){
+  if(!perms||!perms.length)return'无权限';
+  const list=PERM_DEFS.filter(d=>perms.indexOf(d.k)>=0).map(d=>d.label);
+  if(perms.indexOf('settings')>=0)list.push('改设置');
+  return list.join('、')||'无权限';
+}
+function permCheckboxes(box,checked,disabled){
+  box.innerHTML='';
+  PERM_DEFS.forEach(d=>{
+    const lab=document.createElement('label');lab.className='perm-item'+(disabled?' lock':'');
+    lab.innerHTML='<input type="checkbox" value="'+d.k+'"'+(checked.indexOf(d.k)>=0?' checked':'')+(disabled?' disabled':'')+'><span>'+d.label+'</span>';
+    box.appendChild(lab);
+  });
+}
+function readPerms(box){return [...box.querySelectorAll('input[type=checkbox]')].filter(c=>c.checked).map(c=>c.value);}
+
+async function loadAccounts(){
+  const box=$('accList');box.innerHTML='<div class="empty">加载中…</div>';
+  const r=await api('/rest/v1/ktb_accounts?select=user_id,email,role,perms,note,created_at&order=role.asc,created_at.asc');
+  if(!r.ok){box.innerHTML='<div class="empty">加载失败</div>';return;}
+  const rows=await r.json();
+  const isOwner=myRole==='owner';
+  const canAcc=can('accounts');
+  $('accHint').textContent=isOwner?'你是作者，拥有全部权限，且不会被任何人改动。':'你可以管理账号，但无法改动作者。';
+  box.innerHTML='';
+  if(!rows.length){box.innerHTML='<div class="empty">还没有账号</div>';return;}
+  for(const a of rows){
+    const isOwnerRow=a.role==='owner';
+    const el=document.createElement('div');el.className='acc-row';
+    el.innerHTML='<div class="acc-main"><div class="acc-mail">'+escapeHtml(a.email)+'</div>'+
+      '<div class="acc-sub">'+(isOwnerRow?'全部权限（作者）':permLabels(a.perms))+(a.note?' · '+escapeHtml(a.note):'')+'</div></div>'+
+      '<span class="role-tag '+(isOwnerRow?'owner':'member')+'">'+(isOwnerRow?'作者':'子账号')+'</span>'+
+      '<div class="acc-btns"></div>';
+    const btns=el.querySelector('.acc-btns');
+    if(!isOwnerRow&&canAcc){
+      const bPerm=document.createElement('button');bPerm.className='btn sm';bPerm.textContent='改权限';
+      bPerm.onclick=()=>editPerms(a);btns.appendChild(bPerm);
+      const bPwd=document.createElement('button');bPwd.className='btn sm';bPwd.textContent='改密码';
+      bPwd.onclick=()=>resetPwd(a);btns.appendChild(bPwd);
+      const bDel=document.createElement('button');bDel.className='btn sm danger';bDel.textContent='删除';
+      bDel.onclick=()=>delMember(a);btns.appendChild(bDel);
+    }else if(!isOwnerRow){
+      const none=document.createElement('span');none.className='acc-sub';none.textContent='仅你自己';
+      btns.appendChild(none);
+    }
+    box.appendChild(el);
+  }
+  $('accCreateBox').style.display=canAcc?'block':'none';
+}
+async function editPerms(a){
+  const cur=(a.perms||[]).slice();
+  const wrap=document.createElement('div');
+  wrap.innerHTML='<div style="margin-bottom:10px;font-size:13px">修改 <b>'+escapeHtml(a.email)+'</b> 的权限</div>';
+  const grid=document.createElement('div');grid.className='perm-grid';wrap.appendChild(grid);
+  permCheckboxes(grid,cur,false);
+  const ok=await askModal('修改权限',wrap,'保存');
+  if(!ok)return;
+  const perms=readPerms(grid);
+  const r=await api('/rest/v1/rpc/ktb_set_perms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_uid:a.user_id,p_perms:perms})});
+  if(r.ok){toast('权限已更新');await loadAccounts();}else toast('修改失败：'+(await r.text()).slice(0,80));
+}
+async function resetPwd(a){
+  const pw=await askInput('重置密码','为 '+a.email+' 设置新密码（至少 6 位）','password');
+  if(!pw)return;
+  const r=await api('/rest/v1/rpc/ktb_reset_pwd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_uid:a.user_id,p_password:pw})});
+  if(r.ok)toast('密码已重置');else toast('重置失败：'+(await r.text()).slice(0,80));
+}
+async function delMember(a){
+  if(!window.confirm('确定删除子账号 '+a.email+' 吗？删除后该账号将无法登录，无法恢复。'))return;
+  const r=await api('/rest/v1/rpc/ktb_del_member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_uid:a.user_id})});
+  if(r.ok){toast('账号已删除');await loadAccounts();}else toast('删除失败：'+(await r.text()).slice(0,80));
+}
+async function createAccount(){
+  const email=$('newAccEmail').value.trim();
+  const pwd=$('newAccPwd').value;
+  const note=$('newAccNote').value.trim();
+  const perms=readPerms($('newAccPerms'));
+  if(!email)return toast('请输入邮箱');
+  if(pwd.length<6)return toast('密码至少 6 位');
+  if(!perms.length)return toast('至少给一项权限');
+  const btn=$('newAccBtn');btn.disabled=true;btn.textContent='创建中';
+  try{
+    const r=await api('/rest/v1/rpc/ktb_add_member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_email:email,p_password:pwd,p_perms:perms,p_note:note})});
+    if(r.ok){
+      toast('账号已创建');
+      $('newAccEmail').value='';$('newAccPwd').value='';$('newAccNote').value='';
+      permCheckboxes($('newAccPerms'),[],false);
+      await loadAccounts();
+    }else{
+      let msg=(await r.text()).slice(0,120);
+      try{msg=JSON.parse(msg).message||msg;}catch(e){}
+      toast('创建失败：'+msg);
+    }
+  }finally{btn.disabled=false;btn.textContent='创建账号';}
+}
+/* 简易模态：确认 / 输入 */
+function askModal(title,node,okText){
+  return new Promise(resolve=>{
+    const mask=document.createElement('div');mask.className='mask';mask.style.zIndex=70;
+    mask.innerHTML='<div class="dialog" style="max-width:420px"><div class="dialog-head"><h3>'+escapeHtml(title)+'</h3></div><div class="dialog-body"></div><div class="actions" style="padding:0 18px 18px;justify-content:flex-end"><button class="btn" data-x>取消</button><button class="btn primary" data-ok>'+escapeHtml(okText||'确定')+'</button></div></div>';
+    mask.querySelector('.dialog-body').appendChild(node);
+    const done=v=>{mask.remove();resolve(v);};
+    mask.querySelector('[data-x]').onclick=()=>done(false);
+    mask.querySelector('[data-ok]').onclick=()=>done(true);
+    mask.onclick=e=>{if(e.target===mask)done(false);};
+    document.body.appendChild(mask);
+  });
+}
+function askInput(title,placeholder,type){
+  return new Promise(resolve=>{
+    const mask=document.createElement('div');mask.className='mask';mask.style.zIndex=70;
+    mask.innerHTML='<div class="dialog" style="max-width:420px"><div class="dialog-head"><h3>'+escapeHtml(title)+'</h3></div><div class="dialog-body"><input type="'+(type||'text')+'" style="margin:12px 0 0"></div><div class="actions" style="padding:0 18px 18px;justify-content:flex-end"><button class="btn" data-x>取消</button><button class="btn primary" data-ok>确定</button></div></div>';
+    const inp=mask.querySelector('input');inp.placeholder=placeholder||'';
+    const done=v=>{mask.remove();resolve(v);};
+    mask.querySelector('[data-x]').onclick=()=>done(null);
+    mask.querySelector('[data-ok]').onclick=()=>done(inp.value.trim());
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')done(inp.value.trim());});
+    mask.onclick=e=>{if(e.target===mask)done(null);};
+    document.body.appendChild(mask);setTimeout(()=>inp.focus(),50);
+  });
+}
+/* 标签页切换 */
+function mTab(which){
+  const isAcc=which==='accounts';
+  $('mTabContent').classList.toggle('on',!isAcc);
+  $('mTabAccounts').classList.toggle('on',isAcc);
+  $('mPaneContent').style.display=isAcc?'none':'block';
+  $('mPaneAccounts').style.display=isAcc?'block':'none';
+  if(isAcc){loadAccounts();return;}
+  // 无删除权限：隐藏批量删除相关按钮
+  const del=can('delete');
+  ['manageDelete','manageClear','manageAll','manageNone'].forEach(id=>{const b=$(id);if(b)b.style.display=del?'inline-flex':'none';});
+  loadManage();
+}
+async function openManage(){
+  await loadMe();
+  // 没有账号管理权限时隐藏「账号管理」标签
+  $('mTabAccounts').style.display=can('accounts')?'block':'none';
+  $('manageMask').style.display='flex';
+  mTab('content');
+}
 async function loadManage(){
   const r=await api('/rest/v1/ktb_items?select=*&order=created_at.desc&limit=500');
   if(!r.ok){toast('加载失败');return;}
@@ -553,6 +768,11 @@ async function purge(ids,paths,all){
   if(r.ok||r.status===204){toast('已彻底删除');listSig='';loadList();await loadManage();}else toast('删除失败');
 }
 $('manageBtn').onclick=openManage;
+$('mTabContent').onclick=()=>mTab('content');
+$('mTabAccounts').onclick=()=>mTab('accounts');
+$('newAccBtn').onclick=createAccount;
+$('newAccAll').onclick=()=>{permCheckboxes($('newAccPerms'),PERM_DEFS.map(d=>d.k),false);};
+permCheckboxes($('newAccPerms'),[],false);
 $('manageClose').onclick=()=>$('manageMask').style.display='none';
 $('manageMask').onclick=e=>{if(e.target===$('manageMask'))$('manageMask').style.display='none';};
 $('manageRefresh').onclick=loadManage;
