@@ -284,6 +284,18 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 function parseJwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(e){return{};}}
 function expired(tok){const p=parseJwt(tok);return !p.exp||p.exp*1000<Date.now()+60000;}
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function uuid(){
+  try{if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();}catch(e){}
+  if(window.crypto&&typeof crypto.getRandomValues==='function'){
+    const b=new Uint8Array(16);crypto.getRandomValues(b);
+    b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;
+    const h=Array.prototype.map.call(b,x=>('0'+x.toString(16)).slice(-2)).join('');
+    return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){
+    const r=Math.random()*16|0,v=c==='x'?r:(r&0x3)|0x8;return v.toString(16);
+  });
+}
 
 function loadSession(){try{session=JSON.parse(localStorage.getItem('ktb_session')||'null');}catch(e){session=null;}if(session&&session.access_token&&expired(session.access_token))session=null;}
 function saveSession(s){session=s;localStorage.setItem('ktb_session',JSON.stringify(s));}
@@ -566,7 +578,7 @@ async function send(){
       if(up.original>up.size)toast('图片已压缩 '+Math.round(up.original/1024)+'KB → '+Math.round(up.size/1024)+'KB');
     }else{
       if(!bundle.length)throw new Error('请先添加项目内容');
-      const id=crypto.randomUUID();
+      const id=uuid();
       const full=o=>Object.assign({content:null,file_path:null,file_name:null,bundle_id:id,sort_order:0},o,t);
       const out=[full({kind:'bundle',content:$('bundleTitle').value.trim()||'未命名项目',sort_order:0})];let order=1;
       for(const item of bundle){
